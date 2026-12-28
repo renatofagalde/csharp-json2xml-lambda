@@ -19,7 +19,11 @@ corpo da requisição e devolve o **XML** correspondente.
 | Saída | `application/xml` (UTF-8) |
 
 A rota responde a qualquer verbo de propósito; o que importa é mandar o JSON no
-corpo. Corpo vazio ou JSON inválido → `400 Bad Request`.
+corpo. Corpo vazio, JSON inválido ou JSON sem raiz única → `400 Bad Request`.
+
+O JSON é traduzido **direto** para XML: a chave de topo vira o elemento raiz,
+sem nenhuma tag `root` artificial. Como XML exige um único elemento raiz, o JSON
+precisa ter **uma só chave de topo** (ex.: `{"cliente":{...}}`).
 
 ### URL pública (DEV) — via API Gateway
 
@@ -39,8 +43,10 @@ catch-all `$default` → Lambda. Todos os verbos caem em `/any-groselhas`.
 - ASP.NET Core *minimal API* hospedada como Lambda via
   `Amazon.Lambda.AspNetCoreServer.Hosting` (`LambdaEventSource.HttpApi`, que é o
   mesmo formato de payload v2.0 usado pelos Function URLs).
-- Conversão JSON → XML com `Newtonsoft.Json.JsonConvert.DeserializeXmlNode`,
-  envelopando tudo num nó raiz `root` (XML exige um único elemento raiz).
+- Conversão JSON → XML com `Newtonsoft.Json.JsonConvert.DeserializeXmlNode`
+  **sem** nome de raiz: a única chave de topo do JSON vira o elemento raiz do
+  XML (translate direto, sem wrapper). Como XML exige raiz única, JSON com
+  várias chaves de topo (ou array no topo) resulta em `400`.
 - Saída escrita num `MemoryStream` com UTF-8 sem BOM, então a declaração sai
   `encoding="utf-8"` de verdade (e não `utf-16`).
 
@@ -52,17 +58,15 @@ curl -X POST "https://qs1rmdfu5j.execute-api.us-east-1.amazonaws.com/any-groselh
   -d '{"cliente":{"nome":"Renato","conta":12345,"ativo":true}}'
 ```
 
-Resposta:
+Resposta (a chave de topo `cliente` vira a raiz — sem wrapper):
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
-<root>
-  <cliente>
-    <nome>Renato</nome>
-    <conta>12345</conta>
-    <ativo>true</ativo>
-  </cliente>
-</root>
+<cliente>
+  <nome>Renato</nome>
+  <conta>12345</conta>
+  <ativo>true</ativo>
+</cliente>
 ```
 
 Como atende todos os verbos, isto também funciona:
@@ -101,7 +105,10 @@ pública (DEV)** acima.
 
 ### Notas
 
-- **Arrays**: `{"itens":[1,2,3]}` vira elementos `<itens>` repetidos.
+- **Arrays** dentro do objeto raiz viram elementos repetidos:
+  `{"cliente":{"itens":[1,2,3]}}` → `<itens>` repetido dentro de `<cliente>`.
+- **Raiz única**: precisa de uma só chave de topo com valor objeto. Várias
+  chaves de topo ou array no topo → `400`.
 - Para remover tudo depois do teste: apague o HTTP API (`qs1rmdfu5j`) e a função
   Lambda `json-to-xml-test`. A role `LambdaExecutionRole` é genérica/compartilhada
   — **não** apague.
