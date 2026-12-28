@@ -22,8 +22,14 @@ app.Map("/any-groselhas", async (HttpRequest request) =>
 
     try
     {
-        // "root" guarantees the single root element that XML requires.
-        XmlDocument? doc = JsonConvert.DeserializeXmlNode(json, "root");
+        // No wrapper element: the single top-level JSON key becomes the XML
+        // root. {"cliente":{...}} -> <cliente>...</cliente> (direct translate).
+        // XML needs exactly one root, so the JSON must have a single top-level
+        // key whose value is an object; otherwise DeserializeXmlNode throws.
+        XmlDocument? doc = JsonConvert.DeserializeXmlNode(json);
+
+        if (doc?.DocumentElement is null)
+            return Results.BadRequest("JSON não produziu um elemento XML raiz.");
 
         var settings = new XmlWriterSettings
         {
@@ -44,7 +50,9 @@ app.Map("/any-groselhas", async (HttpRequest request) =>
     }
     catch (JsonException ex)
     {
-        return Results.BadRequest($"JSON inválido: {ex.Message}");
+        // Also covers "root object has multiple properties": XML has no single
+        // root for multi-key or top-level-array JSON.
+        return Results.BadRequest($"JSON inválido ou sem raiz única: {ex.Message}");
     }
 });
 
