@@ -47,7 +47,7 @@ catch-all `$default` → Lambda. Todos os verbos caem em `/any-groselhas`.
 ## Exemplo
 
 ```bash
-curl -X POST "<URL_PUBLICA>/any-groselhas" \
+curl -X POST "https://qs1rmdfu5j.execute-api.us-east-1.amazonaws.com/any-groselhas" \
   -H "Content-Type: application/json" \
   -d '{"cliente":{"nome":"Renato","conta":12345,"ativo":true}}'
 ```
@@ -68,8 +68,8 @@ Resposta:
 Como atende todos os verbos, isto também funciona:
 
 ```bash
-curl -X PUT    "<URL_PUBLICA>/any-groselhas" -d '{"a":1}'
-curl -X DELETE "<URL_PUBLICA>/any-groselhas" -d '{"a":1}'
+curl -X PUT    "https://qs1rmdfu5j.execute-api.us-east-1.amazonaws.com/any-groselhas" -d '{"a":1}'
+curl -X DELETE "https://qs1rmdfu5j.execute-api.us-east-1.amazonaws.com/any-groselhas" -d '{"a":1}'
 ```
 
 ## Desenvolvimento
